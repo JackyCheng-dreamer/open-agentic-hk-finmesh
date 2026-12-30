@@ -3,6 +3,7 @@ import { FinMeshData } from "./finmesh-data.js";
 export class App {
   static settlements = FinMeshData.SEED_SETTLEMENTS.map(s => ({ ...s }));
   static nextSeq = 100;
+  static MAX_SETTLEMENTS = 500;
 
   static renderRails(list) {
     const box = document.getElementById("rail-list");
@@ -38,16 +39,23 @@ export class App {
   }
 
   static placeSettlement({ railId, counterpartyId, amountHkd, usdHkdRate = 7.80, memo = "" }) {
+    const out = typeof document !== "undefined" ? document.getElementById("confirmation") : null;
+    const fail = (res) => { if (out) { out.hidden = true; out.textContent = ""; } return res; };
     const q = FinMeshData.quote({ railId, amountHkd, usdHkdRate });
-    if (!q.ok) return q;
+    if (!q.ok) return fail(q);
     const cp = String(counterpartyId || "").trim().toUpperCase();
-    if (!cp) return { ok: false, reason: "counterpartyId is required (e.g. HK-LEI-001)." };
-    if (cp.startsWith("OFF-UNV")) return { ok: false, reason: `Counterparty ${cp} is blocked by risk policy.` };
+    if (!cp || !/^[A-Z0-9-]{3,40}$/.test(cp)) return fail({ ok: false, reason: "Counterparty ID must be 3-40 letters, digits, or hyphens (e.g. HK-LEI-001)." });
+    if (cp.startsWith("OFF-UNV")) return fail({ ok: false, reason: `Counterparty ${cp} is blocked by risk policy.` });
+    const status = q.stepUpRequired ? "PENDING_STEP_UP_REVIEW" : "BOOKED";
     const code = `FM-${App.nextSeq++}`;
-    const rec = { code, railId: q.railId, counterpartyId: cp, amountHkd: q.amountHkd, feeHkd: q.feeHkd, status: "BOOKED", cancelFeeHkd: q.cancelFeeHkd, memo: String(memo || "").slice(0, 120) };
+    const rec = { code, railId: q.railId, counterpartyId: cp, amountHkd: q.amountHkd, feeHkd: q.feeHkd, status, cancelFeeHkd: q.cancelFeeHkd, memo: String(memo || "").slice(0, 120) };
+    if (App.settlements.length >= App.MAX_SETTLEMENTS) App.settlements.shift();
     App.settlements.push(rec);
-    const out = document.getElementById("confirmation");
-    if (out) { out.hidden = false; out.textContent = `Simulated settlement ${code} booked: HK$${q.amountHkd.toLocaleString()} via ${q.railId} to ${cp} (fee HK$${q.feeHkd}).`; }
+    if (out) {
+      out.hidden = false;
+      out.classList.toggle("error", status !== "BOOKED");
+      out.textContent = `Simulated settlement ${code} (${status}): HK$${q.amountHkd.toLocaleString()} via ${q.railId} to ${cp} (fee HK$${q.feeHkd}).`;
+    }
     return { ok: true, settlement: rec, quote: q };
   }
 
@@ -61,20 +69,48 @@ export class App {
   }
 
   static fillForm({ railId, counterpartyId, amountHkd, usdHkdRate = 7.80, memo = "" }) {
-    if (railId && document.getElementById("q-rail")) document.getElementById("q-rail").value = railId;
-    if (counterpartyId && document.getElementById("q-cp")) document.getElementById("q-cp").value = counterpartyId;
-    if (amountHkd !== undefined && document.getElementById("q-amt")) document.getElementById("q-amt").value = String(amountHkd);
-    if (usdHkdRate !== undefined && document.getElementById("q-fx")) document.getElementById("q-fx").value = String(usdHkdRate);
-    if (memo && document.getElementById("q-memo")) document.getElementById("q-memo").value = memo;
-    const q = FinMeshData.quote({ railId: railId || "FPS_HKD", amountHkd: amountHkd || 1000, usdHkdRate });
-    const qBox = document.getElementById("quote-out");
-    if (qBox) qBox.textContent = q.ok ? `Quote: HK$${q.amountHkd.toLocaleString()} + Fee HK$${q.feeHkd} = Total HK$${q.totalHkd.toLocaleString()} (USD $${q.usdEquivalent}) · ${q.lersBandStatus}` : q.reason;
+    const amt = amountHkd === undefined ? 1000 : amountHkd;
+    const targetRail = railId || "FPS_HKD";
+    const q = FinMeshData.quote({ railId: targetRail, amountHkd: amt, usdHkdRate });
+    const qBox = typeof document !== "undefined" ? document.getElementById("quote-out") : null;
+    if (!q.ok) {
+      if (qBox) { qBox.classList.add("error"); qBox.textContent = q.reason; }
+      return q;
+    }
+    if (typeof document !== "undefined") {
+      if (railId && document.getElementById("q-rail")) document.getElementById("q-rail").value = railId;
+      if (counterpartyId !== undefined && document.getElementById("q-cp")) document.getElementById("q-cp").value = String(counterpartyId);
+      if (document.getElementById("q-amt")) document.getElementById("q-amt").value = String(amt);
+      if (usdHkdRate !== undefined && document.getElementById("q-fx")) document.getElementById("q-fx").value = String(usdHkdRate);
+      if (memo && document.getElementById("q-memo")) document.getElementById("q-memo").value = String(memo);
+    }
+    if (qBox) {
+      qBox.classList.remove("error");
+      qBox.textContent = `Quote: HK$${q.amountHkd.toLocaleString()} + Fee HK$${q.feeHkd} = Total HK$${q.totalHkd.toLocaleString()} (USD $${q.usdEquivalent}) · ${q.lersBandStatus}`;
+    }
     return q;
+  }
+
+  static previewQuote() {
+    const rEl = document.getElementById("q-rail");
+    const aEl = document.getElementById("q-amt");
+    const fEl = document.getElementById("q-fx");
+    const qBox = document.getElementById("quote-out");
+    if (!rEl || !aEl || !fEl || !qBox) return;
+    const q = FinMeshData.quote({ railId: rEl.value, amountHkd: Number(aEl.value), usdHkdRate: Number(fEl.value) });
+    qBox.classList.toggle("error", !q.ok);
+    qBox.textContent = q.ok
+      ? `Quote: HK$${q.amountHkd.toLocaleString()} + Fee HK$${q.feeHkd} = Total HK$${q.totalHkd.toLocaleString()} (USD $${q.usdEquivalent}) · ${q.lersBandStatus}${q.stepUpRequired ? " · STEP-UP REVIEW" : ""}`
+      : q.reason;
   }
 
   static start() {
     App.populateSelects();
     App.renderRails(FinMeshData.RAILS);
+    ["q-rail", "q-amt", "q-fx"].forEach(id => {
+      const node = document.getElementById(id);
+      if (node) { node.addEventListener("input", App.previewQuote); node.addEventListener("change", App.previewQuote); }
+    });
     const qForm = document.getElementById("quote-form");
     if (qForm) {
       qForm.addEventListener("submit", ev => {
@@ -86,8 +122,10 @@ export class App {
           usdHkdRate: Number(document.getElementById("q-fx").value),
           memo: document.getElementById("q-memo").value,
         });
-        document.getElementById("quote-out").textContent = res.ok
-          ? `Booked ${res.settlement.code} · Total HK$${res.quote.totalHkd.toLocaleString()} · ${res.quote.lersBandStatus}`
+        const qBox = document.getElementById("quote-out");
+        qBox.classList.toggle("error", !res.ok);
+        qBox.textContent = res.ok
+          ? `${res.settlement.status} ${res.settlement.code} · Total HK$${res.quote.totalHkd.toLocaleString()} · ${res.quote.lersBandStatus}`
           : res.reason;
       });
     }
@@ -96,7 +134,9 @@ export class App {
       mForm.addEventListener("submit", ev => {
         ev.preventDefault();
         const res = App.lookUp(document.getElementById("m-code").value);
-        document.getElementById("manage-out").textContent = res.ok
+        const mBox = document.getElementById("manage-out");
+        mBox.classList.toggle("error", !res.ok);
+        mBox.textContent = res.ok
           ? `${res.settlement.code} | ${res.settlement.railId} | HK$${res.settlement.amountHkd.toLocaleString()} | To: ${res.settlement.counterpartyId} | Status: ${res.settlement.status}`
           : res.reason;
       });

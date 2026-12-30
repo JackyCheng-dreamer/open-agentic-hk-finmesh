@@ -49,8 +49,8 @@
             <div class="field"><label for="q-memo">Invoice Memo</label><input id="q-memo" placeholder="Q1 Cloud Settlement"></div>
             <button type="submit">Book Simulated Settlement</button>
           </form>
-          <div id="quote-out" class="quote">Select a rail and amount to quote live fees and HKMA 7.75–7.85 LERS band status.</div>
-          <div id="confirmation" class="confirmation" hidden></div>
+          <div id="quote-out" class="quote" role="status" aria-live="polite">Select a rail and amount to quote live fees and HKMA 7.75–7.85 LERS band status.</div>
+          <div id="confirmation" class="confirmation" role="status" aria-live="polite" hidden></div>
         </section>
 
         <section id="manage" class="panel">
@@ -59,7 +59,7 @@
             <div class="field"><label for="m-code">Confirmation Code</label><input id="m-code" placeholder="FM-2027A" value="FM-2027A" required></div>
             <button type="submit">Find Settlement</button>
           </form>
-          <div id="manage-out" class="quote">Seeded demo codes: FM-2027A, FM-2027B.</div>
+          <div id="manage-out" class="quote" role="status" aria-live="polite">Seeded demo codes: FM-2027A, FM-2027B.</div>
           <p class="note">Need LEI verification? Our assistant calls linked partner <strong>HK RegGuard</strong> over Action Bridge with explicit visitor consent.</p>
         </section>
       </div>

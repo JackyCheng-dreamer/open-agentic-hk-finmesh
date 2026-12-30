@@ -25,10 +25,14 @@ export class FinMeshData {
   static quote({ railId, amountHkd, usdHkdRate = 7.80 }) {
     const rail = FinMeshData.RAILS.find(r => r.id === railId);
     if (!rail) return { ok: false, reason: `Unknown rail "${railId}". Choose one of: ${FinMeshData.RAILS.map(r => r.id).join(", ")}.` };
-    const amt = Number(amountHkd);
-    const fx = Number(usdHkdRate);
-    if (!Number.isFinite(amt) || amt <= 0) return { ok: false, reason: "amountHkd must be a positive finite number." };
-    if (!Number.isFinite(fx) || fx <= 0) return { ok: false, reason: "usdHkdRate must be a positive finite number." };
+    if (typeof amountHkd !== "number" || !Number.isFinite(amountHkd) || amountHkd <= 0) {
+      return { ok: false, reason: "Amount (HKD) must be a positive finite number." };
+    }
+    if (typeof usdHkdRate !== "number" || !Number.isFinite(usdHkdRate) || usdHkdRate <= 0) {
+      return { ok: false, reason: "USD/HKD rate must be a positive finite number." };
+    }
+    const amt = amountHkd;
+    const fx = usdHkdRate;
     if (amt < rail.minHkd || amt > rail.maxHkd) return { ok: false, reason: `${rail.id} accepts HK$${rail.minHkd.toLocaleString()} to HK$${rail.maxHkd.toLocaleString()}.` };
     const bandOk = fx >= 7.75 && fx <= 7.85;
     const feeHkd = Math.round(((amt * rail.feeBps) / 10000 + rail.fixedHkd) * 100) / 100;
