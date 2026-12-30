@@ -1,31 +1,86 @@
 {
-  "spec_version": "0.3",
-  "profile": "worldwide-agentic-web-mvp-0.3",
-  "site_name": "Open Agentic HK FinMesh",
-  "origin": "https://jackycheng-dreamer.github.io",
-  "app_url": "https://jackycheng-dreamer.github.io/open-agentic-hk-finmesh/",
-  "license": "Apache-2.0",
+  "brand": "HK FinMesh Treasury Assistant",
   "networks": [
     {
       "name": "hk_finmesh",
-      "title": "Hong Kong Multi-Rail AI Treasury Mesh",
-      "definition_url": "./networks/hk_finmesh.network.json",
-      "front_man": "CoordinatorFrontMan",
-      "execution_mode": "client_side_browser",
-      "byok_supported": true,
-      "deterministic_demo_mode": true,
-      "llm_router": "client_byok_or_local_deterministic"
+      "front_man": "finmesh_assistant",
+      "hocon": "./hk_finmesh.network.json",
+      "description": "Compare HKD/stablecoin settlement rails, quote FX fees, verify counterparties via HK RegGuard, and book or cancel simulated settlements.",
+      "tags": [
+        "agentified-website",
+        "fintech",
+        "cross-site-mesh"
+      ],
+      "sample_queries": [
+        "Quote HK$25,000 over USDC at USD/HKD 7.80 and compare with FPS_HKD.",
+        "Verify counterparty HK-LEI-001 using HK RegGuard before filling the form.",
+        "Look up existing settlement FM-2027A and check its cancellation fee.",
+        "Can you execute a real live SWIFT bank wire right now?"
+      ]
     }
   ],
-  "discovery": {
-    "subpath_well_known": "./.well-known/agent.json",
-    "fallback": "./agent.json",
-    "note": "GitHub Pages project subpath serves /.well-known/agent.json with HTTP 200 and CORS; custom root domain recommended for strict RFC 8615 origin-root discovery.",
-    "cors": "public-read"
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
   },
+  "allowed_peers": [
+    "https://jackycheng-dreamer.github.io"
+  ],
   "peer_policy": {
-    "cross_site_calls_enabled": true,
-    "consent_required": true,
-    "allowed_peers": []
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner site HK RegGuard on https://jackycheng-dreamer.github.io after visitor consent."
+  },
+  "theme": {
+    "primary": "#0891b2"
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "hk_finmesh",
+    "front_man": "finmesh_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "hk_finmesh",
+        "front_man": "finmesh_assistant",
+        "aliases": [
+          "hk_finmesh",
+          "finmesh_assistant"
+        ],
+        "url": "hk_finmesh"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_finmesh_state",
+      "get_settlement_policies",
+      "search_rails",
+      "quote_settlement",
+      "fill_settlement_form",
+      "look_up_settlement",
+      "place_settlement",
+      "cancel_settlement"
+    ]
   }
 }

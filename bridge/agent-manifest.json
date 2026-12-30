@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "hk_finmesh"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}
