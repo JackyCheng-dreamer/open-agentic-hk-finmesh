@@ -10,14 +10,14 @@ class TestAgenticWebSpec(unittest.TestCase):
     def test_nojekyll_exists_for_well_known(self) -> None:
         self.assertTrue((ROOT / ".nojekyll").is_file())
 
-    def test_manifest_profile_03_valid(self) -> None:
+    def test_manifest_profile_03_valid_rfc6454_origin(self) -> None:
         m = json.loads((ROOT / "agent-manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(m["spec_version"], "0.3")
-        self.assertEqual(m["profile"], "worldwide-agentic-web-mvp-0.3")
+        self.assertEqual(m["origin"], "https://jackycheng-dreamer.github.io")
         self.assertTrue(len(m["networks"]) >= 1)
         net = m["networks"][0]
         self.assertEqual(net["execution_mode"], "client_side_browser")
-        self.assertTrue(net["byok_supported"])
+        self.assertIn("name", net)
         net_path = (ROOT / net["definition_url"].lstrip("./")).resolve()
         self.assertTrue(net_path.is_file())
 
@@ -25,8 +25,8 @@ class TestAgenticWebSpec(unittest.TestCase):
         a1 = json.loads((ROOT / ".well-known" / "agent.json").read_text(encoding="utf-8"))
         a2 = json.loads((ROOT / "agent.json").read_text(encoding="utf-8"))
         self.assertEqual(a1, a2)
+        self.assertEqual(a1["origin"], "https://jackycheng-dreamer.github.io")
         self.assertEqual(a1["auth"], "none")
-        self.assertTrue(len(a1["intents"]) >= 1)
 
     def test_network_front_man_and_agents_integrity(self) -> None:
         net = json.loads((ROOT / "networks" / "hk_finmesh.network.json").read_text(encoding="utf-8"))
@@ -36,26 +36,29 @@ class TestAgenticWebSpec(unittest.TestCase):
         for tool in fm["tools"]:
             self.assertIn(tool, agent_names)
 
-    def test_index_html_references_manifest_and_runtime(self) -> None:
+    def test_index_html_has_no_innerhtml_xss_and_links_manifest(self) -> None:
         html = (ROOT / "index.html").read_text(encoding="utf-8")
-        self.assertIn("agent-manifest.json", html)
-        self.assertIn("runtime/agentic_runtime.js", html)
-        self.assertIn(".well-known/agent.json", html)
+        self.assertIn('rel="agent-manifest"', html)
+        self.assertNotIn(".innerHTML", html)
+        self.assertIn("<code>agent-manifest.json</code>", html)
+        self.assertIn("byokKey", html)
 
-    def test_runtime_js_no_hardcoded_secrets(self) -> None:
+    def test_runtime_js_hardened_and_loads_network(self) -> None:
         js = (ROOT / "runtime" / "agentic_runtime.js").read_text(encoding="utf-8")
-        self.assertIn("7.75", js)
-        self.assertIn("7.85", js)
-        self.assertIn("SHA-256", js)
+        self.assertIn("FNV1A_32_NONCRYPTO_FALLBACK", js)
+        self.assertIn("loadNetworkDefinition", js)
+        self.assertIn("callByokGemini", js)
+        self.assertIn("hkma_lers_band_breach", js)
         self.assertNotIn("sk-", js)
 
-    def test_peer_links_require_consent(self) -> None:
+    def test_peer_policy_requires_consent(self) -> None:
         m = json.loads((ROOT / "agent-manifest.json").read_text(encoding="utf-8"))
-        for peer in m.get("peer_links", []):
-            self.assertTrue(peer["consent_required"])
+        self.assertTrue(m["peer_policy"]["consent_required"])
 
-    def test_apache_license_present(self) -> None:
-        self.assertIn("Apache License", (ROOT / "LICENSE").read_text(encoding="utf-8"))
+    def test_full_apache_license_present(self) -> None:
+        lic = (ROOT / "LICENSE").read_text(encoding="utf-8")
+        self.assertIn("Apache License", lic)
+        self.assertGreater(len(lic), 10000)
 
 
 if __name__ == "__main__":

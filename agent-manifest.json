@@ -2,30 +2,30 @@
   "spec_version": "0.3",
   "profile": "worldwide-agentic-web-mvp-0.3",
   "site_name": "Open Agentic HK FinMesh",
-  "origin": "https://jackycheng-dreamer.github.io/open-agentic-hk-finmesh",
+  "origin": "https://jackycheng-dreamer.github.io",
+  "app_url": "https://jackycheng-dreamer.github.io/open-agentic-hk-finmesh/",
   "license": "Apache-2.0",
   "networks": [
     {
-      "id": "hk_finmesh",
+      "name": "hk_finmesh",
       "title": "Hong Kong Multi-Rail AI Treasury Mesh",
       "definition_url": "./networks/hk_finmesh.network.json",
       "front_man": "CoordinatorFrontMan",
       "execution_mode": "client_side_browser",
       "byok_supported": true,
-      "deterministic_demo_mode": true
+      "deterministic_demo_mode": true,
+      "llm_router": "client_byok_or_local_deterministic"
     }
   ],
   "discovery": {
-    "rfc8615_well_known": "./.well-known/agent.json",
+    "subpath_well_known": "./.well-known/agent.json",
     "fallback": "./agent.json",
+    "note": "GitHub Pages project subpath serves /.well-known/agent.json with HTTP 200 and CORS; custom root domain recommended for strict RFC 8615 origin-root discovery.",
     "cors": "public-read"
   },
-  "peer_links": [
-    {
-      "id": "agentguard_hk_core",
-      "url": "https://github.com/JackyCheng-dreamer/hk-agentguard-fintech",
-      "relation": "policy_reference",
-      "consent_required": true
-    }
-  ]
+  "peer_policy": {
+    "cross_site_calls_enabled": true,
+    "consent_required": true,
+    "allowed_peers": []
+  }
 }
