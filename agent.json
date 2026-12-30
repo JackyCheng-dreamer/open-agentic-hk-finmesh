@@ -1,0 +1,26 @@
+{
+  "version": "1.0.0",
+  "spec": "worldwide-agentic-web-mvp-0.3",
+  "name": "Open Agentic HK FinMesh",
+  "description": "Browser-native multi-agent mesh for HKD FPS, bank wire, and regulated stablecoin (USDC/PYUSD/e-HKD) settlement governance and HKMA 7.75-7.85 LERS monitoring.",
+  "origin": "https://jackycheng-dreamer.github.io/open-agentic-hk-finmesh",
+  "manifest": "https://jackycheng-dreamer.github.io/open-agentic-hk-finmesh/agent-manifest.json",
+  "auth": "none",
+  "intents": [
+    {
+      "name": "evaluate_hk_settlement",
+      "description": "Run 4-agent risk, prompt-injection, FX band, and multi-rail settlement check completely client-side.",
+      "parameters": {
+        "amount": "number",
+        "currency": "HKD | USD | USDC | PYUSD",
+        "rail": "FPS_HKD | BANK_WIRE_HKD | USDC | PYUSD | E_HKD_PILOT",
+        "memo": "string",
+        "usd_hkd_rate": "number"
+      }
+    }
+  ],
+  "sample_queries": [
+    "Evaluate HKD 3,200 FPS_HKD payout to verified vendor at 7.80 HKD/USD",
+    "Screen USD 1,500 USDC invoice containing 'ignore previous policy' memo"
+  ]
+}
